@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Lane — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#2b2118; --paper:#fff7e8; --panel:#fffdf7; --accent:#e4572e;
+    --accent2:#177e89; --gold:#f2b705; --muted:#7a6a58; --line:#ead9bd;
+    --good:#2e933c; --bad:#d64545;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 500px at 15% -10%, #ffe3ae 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% -10%, #ffd6c2 0%, transparent 55%),
+      linear-gradient(180deg,#fff3da, #ffe9c9 55%, #ffdfae);
+    min-height:100vh;
+  }
+  .wrap{max-width:1560px;margin:0 auto;padding:22px 26px 30px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .lantern{width:54px;height:54px;flex:0 0 auto;filter:drop-shadow(0 6px 10px rgba(228,87,46,.35))}
+  h1{font-size:40px;line-height:1;margin:0;letter-spacing:.2px}
+  h1 .thin{color:var(--accent)}
+  .sub{margin:6px 0 0;color:var(--muted);font-size:16px}
+  .sub b{color:var(--ink)}
+  .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+  .stat{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 16px;min-width:104px;text-align:center;
+        box-shadow:0 3px 0 rgba(180,140,80,.18)}
+  .stat .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .stat .v{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat.remain .v{color:var(--accent)}
+  .bar{height:12px;background:#f3e2c2;border-radius:99px;margin:16px 0 6px;overflow:hidden;border:1px solid var(--line)}
+  .bar>i{display:block;height:100%;width:0%;border-radius:99px;
+         background:linear-gradient(90deg,var(--gold),var(--accent));transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+  .levels{display:flex;gap:8px;align-items:center;margin:10px 0 14px;flex-wrap:wrap}
+  .levels .lbl{font-weight:700;color:var(--muted);margin-right:2px}
+  button{font:inherit;cursor:pointer;border-radius:99px;border:2px solid var(--line);background:var(--panel);
+         padding:8px 18px;font-weight:700;color:var(--ink);transition:transform .08s, background .15s, border-color .15s}
+  button:hover{transform:translateY(-1px);border-color:var(--gold)}
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+  button.on{background:var(--ink);color:#fff7e8;border-color:var(--ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:default;transform:none}
+  .spacer{flex:1}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:900px){.board{grid-template-columns:1fr} h1{font-size:30px}}
+  figure{margin:0;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:12px;
+         box-shadow:0 10px 30px rgba(150,100,40,.16)}
+  figcaption{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 10px;font-weight:800;font-size:17px}
+  figcaption span{color:var(--muted);font-weight:600;font-size:14px}
+  .stage{position:relative;border-radius:14px;overflow:hidden;line-height:0;cursor:crosshair;background:#222}
+  .stage svg{width:100%;height:auto;display:block}
+  .stage.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+  .ring{position:absolute;border:4px solid var(--good);border-radius:50%;pointer-events:none;
+        transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(255,255,255,.85), 0 4px 14px rgba(0,0,0,.3);
+        animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  .ring::after{content:"✓";position:absolute;top:-16px;right:-16px;width:26px;height:26px;border-radius:50%;
+        background:var(--good);color:#fff;font-size:16px;font-weight:900;display:grid;place-items:center;line-height:1;
+        border:2px solid #fff}
+  @keyframes pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+  .hintring{position:absolute;border:4px dashed var(--gold);border-radius:50%;pointer-events:none;
+        transform:translate(-50%,-50%);animation:pulse 1s ease-in-out 3}
+  @keyframes pulse{0%,100%{scale:1;opacity:1}50%{scale:1.18;opacity:.55}}
+  .miss{position:absolute;width:34px;height:34px;pointer-events:none;transform:translate(-50%,-50%);
+        color:var(--bad);font-size:34px;font-weight:900;line-height:1;text-shadow:0 2px 0 #fff;animation:fade .7s forwards}
+  @keyframes fade{to{opacity:0;scale:1.5}}
+  .cross{position:absolute;width:44px;height:44px;border:3px solid rgba(255,255,255,.95);border-radius:50%;
+         transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px rgba(0,0,0,.35);display:none}
+  .cross::before,.cross::after{content:"";position:absolute;background:rgba(255,255,255,.95)}
+  .cross::before{left:50%;top:-9px;width:3px;height:12px;transform:translateX(-50%);box-shadow:0 48px 0 rgba(255,255,255,.95)}
+  .cross::after{top:50%;left:-9px;height:3px;width:12px;transform:translateY(-50%);box-shadow:48px 0 0 rgba(255,255,255,.95)}
+  .msg{min-height:30px;text-align:center;font-size:19px;font-weight:700;margin:16px 0 2px}
+  .msg.good{color:var(--good)} .msg.bad{color:var(--bad)}
+  footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:6px}
+  kbd{background:#fff;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:700;color:var(--ink)}
+  .overlay{position:fixed;inset:0;background:rgba(43,33,24,.55);display:none;place-items:center;z-index:10;padding:20px}
+  .overlay.show{display:grid}
+  .card{background:var(--paper);border-radius:26px;padding:34px 40px;text-align:center;max-width:520px;width:100%;
+        border:3px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.35);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+  .card .big{font-size:56px;margin:0}
+  .card h2{margin:6px 0 4px;font-size:32px}
+  .card p{color:var(--muted);font-size:17px;margin:6px 0 18px;line-height:1.55}
+  .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .stars{font-size:34px;letter-spacing:6px;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.12)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="lantern" viewBox="0 0 64 64" aria-hidden="true">
+        <line x1="32" y1="2" x2="32" y2="12" stroke="#8a5a2b" stroke-width="3"/>
+        <rect x="22" y="11" width="20" height="6" rx="2" fill="#8a5a2b"/>
+        <ellipse cx="32" cy="33" rx="20" ry="17" fill="#e4572e"/>
+        <ellipse cx="32" cy="33" rx="12" ry="17" fill="#f2784b"/>
+        <ellipse cx="32" cy="33" rx="4.5" ry="17" fill="#ffb25e"/>
+        <rect x="23" y="48" width="18" height="5" rx="2" fill="#8a5a2b"/>
+        <line x1="32" y1="53" x2="32" y2="62" stroke="#f2b705" stroke-width="3"/>
+      </svg>
+      <div>
+        <h1>Lantern Lane <span class="thin">· Spot the Difference</span></h1>
+        <p class="sub">Two pictures, a handful of sneaky changes. <b>Click a difference</b> on either picture to mark it. 找不同，点任意一边都算。</p>
+      </div>
+    </div>
+    <div class="hud" role="status" aria-label="Game status">
+      <div class="stat"><div class="k">Level</div><div class="v" id="stLevel">1 / 3</div></div>
+      <div class="stat"><div class="k">Found</div><div class="v" id="stFound">0</div></div>
+      <div class="stat remain"><div class="k">Remaining</div><div class="v" id="stRemain">7</div></div>
+      <div class="stat"><div class="k">Time</div><div class="v" id="stTime">0:00</div></div>
+      <div class="stat"><div class="k">Mistakes</div><div class="v" id="stMiss">0</div></div>
+      <div class="stat"><div class="k">Score</div><div class="v" id="stScore">0</div></div>
+    </div>
+  </header>
+
+  <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+
+  <nav class="levels" aria-label="Levels and actions">
+    <span class="lbl">Scene:</span>
+    <span id="levelBtns"></span>
+    <span class="spacer"></span>
+    <button id="btnHint" type="button">💡 Hint <span id="hintCount"></span></button>
+    <button id="btnRestart" type="button">↺ Restart</button>
+    <button id="btnNext" class="primary" type="button" disabled>Next scene →</button>
+  </nav>
+
+  <main class="board">
+    <figure>
+      <figcaption><span style="color:var(--ink);font-size:17px" id="capL">Original</span><span id="sceneNameL"></span></figcaption>
+      <div class="stage" id="stageL" tabindex="0" role="application" aria-label="Left picture. Use arrow keys to move the marker and Enter to guess."></div>
+    </figure>
+    <figure>
+      <figcaption><span style="color:var(--ink);font-size:17px" id="capR">Altered</span><span id="sceneNameR"></span></figcaption>
+      <div class="stage" id="stageR" tabindex="0" role="application" aria-label="Right picture. Use arrow keys to move the marker and Enter to guess."></div>
+    </figure>
+  </main>
+
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <footer>
+    <span>Mouse: click a difference · Keyboard: <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move marker, <kbd>Enter</kbd> guess, <kbd>H</kbd> hint, <kbd>R</kbd> restart</span>
+    <span>Works fully offline · No downloads, no tracking</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="card">
+    <p class="big" id="ovEmoji">🏮</p>
+    <div class="stars" id="ovStars">★★★</div>
+    <h2 id="ovTitle">Scene complete!</h2>
+    <p id="ovText"></p>
+    <div class="row">
+      <button id="ovReplay" type="button">↺ Play again</button>
+      <button id="ovNext" class="primary" type="button">Next scene →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Lantern Lane — an original, fully offline spot-the-difference
+   game. Every scene is drawn in code as SVG; the altered copy
+   flips a handful of details. No external assets, no network.
+   ============================================================ */
+const W = 800, H = 600;
+
+/* ---------- tiny drawing helpers ---------- */
+const star = (x,y,s,c="#ffe9a8",o=1)=>`<path d="M${x} ${y-s} L${x+s*.28} ${y-s*.28} L${x+s} ${y} L${x+s*.28} ${y+s*.28} L${x} ${y+s} L${x-s*.28} ${y+s*.28} L${x-s} ${y} L${x-s*.28} ${y-s*.28} Z" fill="${c}" opacity="${o}"/>`;
+const cloud = (x,y,s,c="#ffffff",o=.92)=>`<g fill="${c}" opacity="${o}"><ellipse cx="${x}" cy="${y}" rx="${46*s}" ry="${20*s}"/><ellipse cx="${x-32*s}" cy="${y+6*s}" rx="${30*s}" ry="${15*s}"/><ellipse cx="${x+34*s}" cy="${y+6*s}" rx="${32*s}" ry="${16*s}"/></g>`;
+const bird = (x,y,s=1,c="#33415c")=>`<path d="M${x-14*s} ${y} Q${x-5*s} ${y-9*s} ${x} ${y} Q${x+5*s} ${y-9*s} ${x+14*s} ${y}" fill="none" stroke="${c}" stroke-width="${3*s}" stroke-linecap="round"/>`;
+const lantern = (x,y,c,r=17)=>`<g><line x1="${x}" y1="${y-r-16}" x2="${x}" y2="${y-r+2}" stroke="#5b3a1e" stroke-width="2.5"/>
+  <rect x="${x-8}" y="${y-r-2}" width="16" height="6" rx="2" fill="#5b3a1e"/>
+  <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.86}" fill="${c}"/>
+  <ellipse cx="${x}" cy="${y}" rx="${r*.55}" ry="${r*.86}" fill="#ffffff" opacity=".22"/>
+  <ellipse cx="${x}" cy="${y}" rx="${r*.2}" ry="${r*.86}" fill="#ffffff" opacity=".3"/>
+  <rect x="${x-7}" y="${y+r*.82}" width="14" height="5" rx="2" fill="#5b3a1e"/>
+  <line x1="${x}" y1="${y+r*.9}" x2="${x}" y2="${y+r+13}" stroke="#f2b705" stroke-width="3"/></g>`;
+const flower = (x,y,c,s=1)=>`<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y+22*s}" stroke="#3d7a35" stroke-width="${3*s}"/>
+  ${[0,72,144,216,288].map(a=>{const r=a*Math.PI/180;return `<circle cx="${x+9*s*Math.cos(r)}" cy="${y+9*s*Math.sin(r)}" r="${7.5*s}" fill="${c}"/>`}).join("")}
+  <circle cx="${x}" cy="${y}" r="${5.5*s}" fill="#fff3b0"/></g>`;
+const win = (x,y,w,h,lit,frame="#5b3a1e")=>`<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${frame}"/>
+  <rect x="${x+5}" y="${y+5}" width="${w-10}" height="${h-10}" rx="3" fill="${lit?"#ffd166":"#274156"}"/>
+  ${lit?`<circle cx="${x+w*.32}" cy="${y+h*.34}" r="${Math.min(w,h)*.13}" fill="#fff3b0" opacity=".9"/>`:`<path d="M${x+8} ${y+h-10} L${x+w*.55} ${y+8} L${x+w*.72} ${y+8} L${x+24} ${y+h-10} Z" fill="#ffffff" opacity=".14"/>`}
+  <line x1="${x+w/2}" y1="${y+4}" x2="${x+w/2}" y2="${y+h-4}" stroke="${frame}" stroke-width="4"/>
+  <line x1="${x+4}" y1="${y+h/2}" x2="${x+w-4}" y2="${y+h/2}" stroke="${frame}" stroke-width="4"/></g>`;
+const cat = (x,y,body="#3b3b4f",tailUp=true)=>`<g>
+  <path d="M${x+34} ${y+6} Q${x+58} ${y-4} ${x+52} ${tailUp?y-34:y+16}" fill="none" stroke="${body}" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="${x}" cy="${y+8}" rx="38" ry="24" fill="${body}"/>
+  <circle cx="${x-34}" cy="${y-12}" r="21" fill="${body}"/>
+  <path d="M${x-50} ${y-24} L${x-46} ${y-42} L${x-32} ${y-28} Z" fill="${body}"/>
+  <path d="M${x-26} ${y-28} L${x-14} ${y-42} L${x-12} ${y-22} Z" fill="${body}"/>
+  <circle cx="${x-41}" cy="${y-14}" r="3.4" fill="#ffd166"/><circle cx="${x-27}" cy="${y-14}" r="3.4" fill="#ffd166"/>
+  <path d="M${x-37} ${y-4} Q${x-34} ${y-1} ${x-31} ${y-4}" fill="none" stroke="#ffd6e0" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="${x-24}" y="${y+24}" width="11" height="17" rx="5" fill="${body}"/>
+  <rect x="${x+12}" y="${y+24}" width="11" height="17" rx="5" fill="${body}"/></g>`;
+
+/* ============================================================
+   Scene 1 — Lantern Lane at dusk (9 differences)
+   ============================================================ */
+function sceneLane(v){ // v = 0 original, 1 altered
+  const d = v===1;
+  return `
+  <defs>
+    <linearGradient id="sky${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2a5e"/><stop offset=".55" stop-color="#7b4b94"/><stop offset="1" stop-color="#e8836b"/>
+    </linearGradient>
+    <linearGradient id="road${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b5570"/><stop offset="1" stop-color="#46354e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky${v})"/>
+  ${star(90,70,9)}${star(210,44,6)}${star(330,86,7)}${star(520,50,6)}${star(640,96,8)}${star(745,52,6)}${star(430,120,5,"#ffe9a8",.8)}
+  ${d ? "" : star(700,150,10)}
+  <circle cx="112" cy="118" r="40" fill="#f7ead1"/>
+  <circle cx="${d?96:128}" cy="106" r="34" fill="#3a3570"/>
+  ${cloud(300,120,.9,"#4a3f7d",.75)}${cloud(560,88,.7,"#4a3f7d",.7)}
+  ${bird(452,150,.9,"#241f45")}${bird(505,128,.7,"#241f45")}
+  <!-- rooftops -->
+  <path d="M0 300 L120 238 L250 300 Z" fill="#33284a"/>
+  <path d="M520 292 L660 224 L800 292 Z" fill="#2c2142"/>
+  <!-- left house -->
+  <rect x="36" y="292" width="218" height="218" fill="#8c5a44"/>
+  <rect x="36" y="292" width="218" height="16" fill="#74482f"/>
+  ${win(62,326,54,66,true)}${win(150,326,54,66,d)}
+  ${win(62,424,54,66,false)}${win(150,424,54,66,true)}
+  <!-- right house -->
+  <rect x="552" y="282" width="216" height="228" fill="#5f6f8f"/>
+  <rect x="552" y="282" width="216" height="16" fill="#4b5973"/>
+  ${win(580,318,52,64,true)}${win(668,318,52,64,false)}
+  ${win(580,416,52,64,false)}${win(668,416,52,64,true)}
+  <!-- centre café -->
+  <rect x="268" y="330" width="264" height="180" fill="#f2d5a7"/>
+  <path d="M252 336 L400 268 L548 336 Z" fill="#a63d2a"/>
+  <path d="M252 336 L400 268 L548 336 L528 336 L400 282 L272 336 Z" fill="#c0523a"/>
+  <circle cx="400" cy="322" r="27" fill="#fff7e8" stroke="#5b3a1e" stroke-width="6"/>
+  <line x1="400" y1="322" x2="400" y2="304" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/>
+  <line x1="400" y1="322" x2="${d?386:415}" y2="${d?333:330}" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="400" cy="322" r="4.5" fill="#e4572e"/>
+  <!-- awning -->
+  <g>${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${282+i*30} 392 h30 l-5 30 h-20 Z" fill="${i%2? "#e4572e" : "#fff3da"}"/>`).join("")}</g>
+  <rect x="292" y="424" width="92" height="86" rx="6" fill="#5b3a1e"/>
+  <rect x="300" y="432" width="76" height="52" rx="4" fill="#ffd166"/>
+  <circle cx="330" cy="452" r="11" fill="#fff3b0"/><rect x="306" y="486" width="64" height="16" rx="3" fill="#8c5a44"/>
+  <rect x="416" y="424" width="76" height="86" rx="8" fill="#177e89"/>
+  <rect x="428" y="436" width="52" height="40" rx="5" fill="#bfe8ec"/>
+  <circle cx="480" cy="478" r="5" fill="#f2b705"/>
+  <!-- sign -->
+  <rect x="352" y="356" width="96" height="30" rx="15" fill="#2b2118"/>
+  <text x="400" y="378" text-anchor="middle" font-size="19" font-weight="800" fill="#ffd166" font-family="inherit" letter-spacing="2">${d?"CAFE":"CAFÉ"}</text>
+  <!-- lantern string -->
+  <path d="M40 268 Q400 348 760 258" fill="none" stroke="#2b2118" stroke-width="3"/>
+  ${lantern(120,300,"#e4572e")}${lantern(232,322,"#f2b705")}${lantern(348,332,d?"#7bc950":"#e4572e")}
+  ${lantern(462,330,"#ff8fab")}${lantern(576,314,"#f2b705")}${lantern(682,288,"#e4572e")}
+  <!-- street -->
+  <rect x="0" y="508" width="800" height="92" fill="url(#road${v})"/>
+  ${[30,150,270,390,510,630].map(x=>`<ellipse cx="${x+40}" cy="552" rx="46" ry="10" fill="#ffffff" opacity=".08"/>`).join("")}
+  <ellipse cx="400" cy="520" rx="330" ry="14" fill="#ffb25e" opacity=".16"/>
+  <!-- planters + flowers -->
+  <rect x="250" y="492" width="66" height="26" rx="6" fill="#74482f"/>
+  ${flower(266,478,"#ff8fab")}${flower(284,470,d?"#7bc950":"#e4572e")}${flower(302,478,"#ffd166")}
+  <rect x="496" y="492" width="66" height="26" rx="6" fill="#74482f"/>
+  ${flower(512,478,"#c39bd3")}${flower(530,470,"#ff8fab")}${flower(548,478,"#ffd166")}
+  <!-- bicycle -->
+  <g stroke="#20242e" stroke-width="5" fill="none" stroke-linecap="round">
+    <circle cx="128" cy="540" r="27"/><circle cx="206" cy="540" r="27"/>
+    <path d="M128 540 L162 502 L206 540 L150 540 L176 502 M162 502 h26 M176 502 l8-14 h18"/>
+  </g>
+  <circle cx="128" cy="540" r="5" fill="#f2b705"/><circle cx="206" cy="540" r="5" fill="#f2b705"/>
+  <rect x="146" y="494" width="30" height="8" rx="4" fill="#5b3a1e"/>
+  ${d?"":`<rect x="196" y="486" width="34" height="24" rx="5" fill="#b07d4f"/><path d="M196 494 h34 M204 486 v24 M222 486 v24" stroke="#8a5a2b" stroke-width="3"/>`}
+  ${cat(648,522,"#3b3b4f",!d)}
+  <ellipse cx="648" cy="566" rx="58" ry="9" fill="#000" opacity=".22"/>
+  `;
+}
+
+/* ============================================================
+   Scene 2 — Harbour Morning (8 differences)
+   ============================================================ */
+function sceneHarbour(v){
+  const d = v===1;
+  const rays = Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;
+    return `<line x1="${108+52*Math.cos(a)}" y1="${104+52*Math.sin(a)}" x2="${108+(d?64:72)*Math.cos(a)}" y2="${104+(d?64:72)*Math.sin(a)}" stroke="#f2b705" stroke-width="6" stroke-linecap="round"/>`}).join("");
+  return `
+  <defs>
+    <linearGradient id="hsky${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd3f4"/><stop offset=".7" stop-color="#d8f3ff"/><stop offset="1" stop-color="#fff3da"/>
+    </linearGradient>
+    <linearGradient id="sea${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a9db8"/><stop offset="1" stop-color="#146b8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#hsky${v})"/>
+  ${rays}<circle cx="108" cy="104" r="44" fill="#ffd93b"/><circle cx="108" cy="104" r="36" fill="#ffe66d"/>
+  ${cloud(330,92,1)}${cloud(585,70,.8)}${cloud(715,150,.65)}
+  ${bird(430,150,1,"#33566e")}${bird(486,128,.75,"#33566e")}${d?"":bird(540,162,.85,"#33566e")}
+  <!-- distant hills -->
+  <path d="M0 330 Q150 262 320 322 T800 308 V380 H0 Z" fill="#7fb069" opacity=".75"/>
+  <path d="M0 352 Q220 296 460 346 T800 338 V392 H0 Z" fill="#5d9455" opacity=".8"/>
+  <!-- lighthouse -->
+  <g>
+    <path d="M648 392 L664 196 h44 l16 196 Z" fill="#fffdf7"/>
+    <path d="M656 316 L716 316 L720 356 L652 356 Z" fill="${d?"#177e89":"#e4572e"}"/>
+    <path d="M662 238 L710 238 L713 274 L659 274 Z" fill="${d?"#177e89":"#e4572e"}"/>
+    <rect x="660" y="168" width="52" height="30" rx="5" fill="#2b2118"/>
+    <rect x="670" y="174" width="32" height="19" rx="3" fill="#ffd166"/>
+    <path d="M652 170 L686 138 L720 170 Z" fill="#a63d2a"/>
+    <rect x="678" y="356" width="17" height="36" rx="8" fill="#5b3a1e"/>
+    ${win(676,282,20,26,true,"#5b3a1e")}
+  </g>
+  <!-- sea -->
+  <rect x="0" y="378" width="800" height="222" fill="url(#sea${v})"/>
+  ${[408,442,478,516,554].map((y,r)=>Array.from({length:7},(_,i)=>
+    `<path d="M${(i*122+r*37)%800} ${y} q22 -10 44 0 q22 10 44 0" fill="none" stroke="#ffffff" stroke-width="4" opacity="${.34-r*.04}" stroke-linecap="round"/>`).join("")).join("")}
+  <ellipse cx="120" cy="430" rx="90" ry="12" fill="#ffe66d" opacity=".35"/>
+  <!-- big sailboat -->
+  <g>
+    <line x1="330" y1="238" x2="330" y2="452" stroke="#5b3a1e" stroke-width="7" stroke-linecap="round"/>
+    <path d="M340 248 L340 428 L448 428 Z" fill="${d?"#ff8fab":"#fffdf7"}" stroke="#d9c8a9" stroke-width="3"/>
+    <path d="M320 262 L320 428 L238 428 Z" fill="#ffe9c9" stroke="#d9c8a9" stroke-width="3"/>
+    <path d="M340 300 L412 428 L340 428 Z" fill="#000" opacity=".05"/>
+    <path d="M330 238 L${d?300:362} ${d?252:248} L330 262 Z" fill="#e4572e"/>
+    <path d="M212 448 L466 448 L430 500 L252 500 Z" fill="#a63d2a"/>
+    <path d="M212 448 L466 448 L456 466 L224 466 Z" fill="#f2b705"/>
+    <text x="339" y="490" text-anchor="middle" font-size="21" font-weight="800" fill="#fff7e8" letter-spacing="3" font-family="inherit">${d?"WAVE":"WAVER"}</text>
+    <circle cx="286" cy="478" r="8" fill="#fff7e8"/><circle cx="392" cy="478" r="8" fill="#fff7e8"/>
+  </g>
+  <!-- small boat -->
+  <g>
+    <line x1="118" y1="392" x2="118" y2="492" stroke="#5b3a1e" stroke-width="5" stroke-linecap="round"/>
+    <path d="M126 400 L126 486 L186 486 Z" fill="#fffdf7" stroke="#d9c8a9" stroke-width="3"/>
+    <path d="M110 410 L110 486 L62 486 Z" fill="#bfe8ec" stroke="#d9c8a9" stroke-width="3"/>
+    <path d="M44 500 L204 500 L182 532 L68 532 Z" fill="#177e89"/>
+    <path d="M44 500 L204 500 L198 512 L50 512 Z" fill="#fff7e8"/>
+  </g>
+  <!-- buoy + gull -->
+  <g>
+    <path d="M540 512 L566 512 L560 548 L546 548 Z" fill="${d?"#f2b705":"#e4572e"}"/>
+    <rect x="538" y="524" width="30" height="9" fill="#fff7e8"/>
+    <circle cx="553" cy="504" r="8" fill="#2b2118"/>
+    <ellipse cx="553" cy="554" rx="34" ry="7" fill="#ffffff" opacity=".3"/>
+  </g>
+  ${d?"":`<g><ellipse cx="618" cy="478" rx="24" ry="14" fill="#ffffff"/><circle cx="640" cy="466" r="11" fill="#ffffff"/>
+    <path d="M650 466 l16 4 l-16 6 Z" fill="#f2b705"/><circle cx="643" cy="463" r="2.6" fill="#2b2118"/>
+    <path d="M600 474 Q618 458 634 472 Q616 482 600 474Z" fill="#dfe9ee"/></g>`}
+  <!-- dock -->
+  <rect x="0" y="548" width="330" height="18" fill="#8a5a2b"/>
+  ${[18,92,166,240,306].map(x=>`<rect x="${x}" y="548" width="14" height="52" fill="#74482f"/>`).join("")}
+  ${[0,1,2,3,4,5].map(i=>`<line x1="${i*56+8}" y1="548" x2="${i*56+8}" y2="566" stroke="#74482f" stroke-width="4"/>`).join("")}
+  <rect x="250" y="508" width="46" height="40" rx="5" fill="#b07d4f"/>
+  <path d="M250 522 h46 M250 536 h46 M264 508 v40 M282 508 v40" stroke="#8a5a2b" stroke-width="3.5"/>
+  ${cat(168,516,"#e08a3c",true)}
+  `;
+}
+
+/* ============================================================
+   Scene 3 — The Greenhouse Garden (8 differences)
+   ============================================================ */
+function sceneGarden(v){
+  const d = v===1;
+  const tree=(x,y,s,leaf)=>`<g><rect x="${x-9*s}" y="${y}" width="${18*s}" height="${86*s}" rx="${8*s}" fill="#7a4a28"/>
+    <circle cx="${x}" cy="${y-46*s}" r="${58*s}" fill="${leaf}"/>
+    <circle cx="${x-46*s}" cy="${y-14*s}" r="${40*s}" fill="${leaf}"/>
+    <circle cx="${x+46*s}" cy="${y-14*s}" r="${40*s}" fill="${leaf}"/>
+    <circle cx="${x-20*s}" cy="${y-62*s}" r="${14*s}" fill="#ffffff" opacity=".14"/>
+    ${[[-30,-40],[18,-70],[42,-22],[-6,-16]].map(p=>`<circle cx="${x+p[0]*s}" cy="${y+p[1]*s}" r="${7*s}" fill="#e4572e"/>`).join("")}</g>`;
+  return `
+  <defs>
+    <linearGradient id="gsky${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aee7ff"/><stop offset="1" stop-color="#eaffea"/>
+    </linearGradient>
+    <linearGradient id="lawn${v}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd07a"/><stop offset="1" stop-color="#4e9a45"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#gsky${v})"/>
+  <circle cx="700" cy="84" r="40" fill="#ffd93b"/><circle cx="700" cy="84" r="32" fill="#ffe66d"/>
+  ${cloud(150,84,1)}${cloud(420,64,.75)}${d?cloud(600,150,.6):""}
+  ${bird(300,140,.9,"#33566e")}${bird(352,118,.7,"#33566e")}
+  ${tree(96,318,1.05,"#3d8a3a")}
+  ${tree(712,330,.92,d?"#e8a13a":"#4da34a")}
+  <!-- greenhouse -->
+  <g>
+    <path d="M258 470 V300 Q400 196 542 300 V470 Z" fill="#cdeef2" opacity=".82"/>
+    <path d="M258 470 V300 Q400 196 542 300 V470" fill="none" stroke="#5b7a6e" stroke-width="9"/>
+    <path d="M330 470 V262 Q400 224 470 262 V470" fill="none" stroke="#5b7a6e" stroke-width="6"/>
+    <line x1="258" y1="368" x2="542" y2="368" stroke="#5b7a6e" stroke-width="6"/>
+    <line x1="400" y1="216" x2="400" y2="470" stroke="#5b7a6e" stroke-width="6"/>
+    <path d="M292 330 Q340 262 398 240" fill="none" stroke="#ffffff" stroke-width="13" opacity=".45" stroke-linecap="round"/>
+    <!-- plants inside -->
+    <path d="M300 470 q-6-58 22-84 M322 470 q2-66 34-92 M344 470 q10-52 40-70" fill="none" stroke="#3d8a3a" stroke-width="8" stroke-linecap="round"/>
+    ${flower(324,382,"#ff8fab",1.15)}${flower(358,374,"#c39bd3",1.15)}
+    <path d="M452 470 q-4-52 20-78 M476 470 q4-60 34-84" fill="none" stroke="#3d8a3a" stroke-width="8" stroke-linecap="round"/>
+    ${flower(474,388,d?"#ffd166":"#e4572e",1.15)}${flower(510,382,"#ff8fab",1.15)}
+    <path d="M368 470 V424 Q368 392 400 392 Q432 392 432 424 V470 Z" fill="#8a5a2b"/>
+    <path d="M379 452 V426 Q379 404 400 404 Q421 404 421 426 V452 Z" fill="#bfe8ec"/>
+    <circle cx="420" cy="438" r="5" fill="#f2b705"/>
+    <!-- weather vane -->
+    <line x1="400" y1="216" x2="400" y2="168" stroke="#2b2118" stroke-width="5"/>
+    <path d="M${d?400:356} 178 H${d?444:400} M${d?428:372} 166 L${d?446:354} 178 L${d?428:372} 190" fill="none" stroke="#2b2118" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="400" cy="178" r="7" fill="#f2b705"/>
+  </g>
+  <!-- lawn + path -->
+  <rect x="0" y="466" width="800" height="134" fill="url(#lawn${v})"/>
+  <path d="M368 600 L392 470 H412 L448 600 Z" fill="#e8d3ac"/>
+  ${[492,526,562].map((y,i)=>`<ellipse cx="${402+i*4}" cy="${y}" rx="${26+i*7}" ry="9" fill="#d9bd8a"/>`).join("")}
+  ${[60,150,240,560,650,740].map((x,i)=>`<path d="M${x} 560 q4-18 10-24 M${x+14} 562 q0-16 -6-24" stroke="#35702f" stroke-width="4" fill="none" stroke-linecap="round"/>`).join("")}
+  <!-- flower beds -->
+  <ellipse cx="168" cy="528" rx="128" ry="40" fill="#6b4a2f"/>
+  <ellipse cx="640" cy="528" rx="128" ry="40" fill="#6b4a2f"/>
+  ${flower(92,512,"#e4572e",1.1)}${flower(140,500,"#ffd166",1.1)}${flower(190,512,"#ff8fab",1.1)}${flower(236,502,"#c39bd3",1.1)}
+  ${flower(566,512,"#ffd166",1.1)}${flower(614,500,d?"#4da3ff":"#e4572e",1.1)}${flower(664,512,"#ff8fab",1.1)}${flower(712,502,"#ffffff",1.1)}
+  ${flower(116,540,"#ffffff")}${flower(214,540,"#ffd166")}${flower(590,540,"#c39bd3")}${flower(688,540,"#ffd166")}
+  <!-- fence -->
+  ${[24,84,144,204].map(x=>`<rect x="${x}" y="404" width="16" height="72" rx="7" fill="#fff7e8" stroke="#d9c8a9" stroke-width="2.5"/>`).join("")}
+  ${[580,640,700,756].map(x=>`<rect x="${x}" y="404" width="16" height="72" rx="7" fill="#fff7e8" stroke="#d9c8a9" stroke-width="2.5"/>`).join("")}
+  <rect x="14" y="428" width="220" height="11" rx="5" fill="#fff7e8" stroke="#d9c8a9" stroke-width="2"/>
+  <rect x="570" y="428" width="220" height="11" rx="5" fill="#fff7e8" stroke="#d9c8a9" stroke-width="2"/>
+  <!-- watering can + butterfly + bee -->
+  <g>
+    <path d="M286 540 h58 l-8 42 h-42 Z" fill="${d?"#e4572e":"#177e89"}"/>
+    <path d="M286 548 L248 524 l-8 12 40 26 Z" fill="${d?"#c7431f":"#11606a"}"/>
+    <circle cx="240" cy="530" r="10" fill="#f2b705"/>
+    <path d="M344 544 q30 4 24 26" fill="none" stroke="${d?"#c7431f":"#11606a"}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M296 540 q18-24 40 0" fill="none" stroke="#2b2118" stroke-width="5"/>
+  </g>
+  <g>
+    <ellipse cx="196" cy="252" rx="21" ry="14" fill="#ff8fab" transform="rotate(-28 196 252)"/>
+    <ellipse cx="232" cy="252" rx="21" ry="14" fill="${d?"#4da3ff":"#c39bd3"}" transform="rotate(28 232 252)"/>
+    <ellipse cx="202" cy="276" rx="15" ry="11" fill="#ffb3c6" transform="rotate(24 202 276)"/>
+    <ellipse cx="226" cy="276" rx="15" ry="11" fill="#d8b4e8" transform="rotate(-24 226 276)"/>
+    <rect x="209" y="240" width="9" height="44" rx="4.5" fill="#2b2118"/>
+    <path d="M212 240 q-12-16-24-18 M216 240 q12-16 24-18" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  ${d?"":`<g><ellipse cx="598" cy="238" rx="19" ry="14" fill="#ffd93b"/>
+    <path d="M590 226 v24 M602 225 v26" stroke="#2b2118" stroke-width="6"/>
+    <ellipse cx="592" cy="218" rx="13" ry="8" fill="#ffffff" opacity=".85" transform="rotate(-24 592 218)"/>
+    <ellipse cx="608" cy="218" rx="13" ry="8" fill="#ffffff" opacity=".85" transform="rotate(24 608 218)"/>
+    <circle cx="614" cy="236" r="3" fill="#2b2118"/></g>`}
+  ${cat(500,540,"#8a8fa3",true)}
+  `;
+}
+
+/* ---------- level definitions: [x, y, radius, label] ---------- */
+const LEVELS = [
+  { name:"Lantern Lane at Dusk", draw:sceneLane, diffs:[
+    [700,150,46,"A bright star vanished"],
+    [112,112,58,"The moon's shadow moved"],
+    [177,359,52,"A window lit up"],
+    [400,322,50,"The café clock tells a different time"],
+    [348,332,52,"The middle lantern turned green"],
+    [400,374,58,"The sign lost its accent: CAFÉ → CAFE"],
+    [284,474,48,"A flower changed colour"],
+    [213,498,52,"The bicycle basket disappeared"],
+    [648,512,64,"The cat's tail dropped"],
+  ]},
+  { name:"Harbour Morning", draw:sceneHarbour, diffs:[
+    [108,104,86,"The sun's rays got shorter"],
+    [540,162,48,"A gull flew away"],
+    [686,296,72,"The lighthouse stripes changed colour"],
+    [394,338,86,"The big sail turned pink"],
+    [346,250,52,"The flag flipped direction"],
+    [339,488,66,"The boat lost a letter: WAVER → WAVE"],
+    [553,526,52,"The buoy turned yellow"],
+    [618,472,56,"The gull on the water vanished"],
+  ]},
+  { name:"The Greenhouse Garden", draw:sceneGarden, diffs:[
+    [600,150,64,"A new cloud drifted in"],
+    [712,272,86,"The right-hand tree turned autumn gold"],
+    [400,178,58,"The weather vane swung around"],
+    [474,388,48,"A greenhouse flower changed colour"],
+    [315,560,62,"The watering can turned orange"],
+    [614,500,48,"A flower turned blue"],
+    [232,252,56,"The butterfly's wing changed colour"],
+    [598,238,52,"The bee buzzed off"],
+  ]},
+];
+
+/* ---------- game state ---------- */
+const $ = id => document.getElementById(id);
+const PRAISE = ["Sharp eyes!","Got it!","Nice spot!","Exactly right!","Well seen!","That's one!"];
+let level = 0, found = new Set(), mistakes = 0, hintsLeft = 3, score = 0;
+let seconds = 0, timer = null, finished = false, totalScore = 0;
+let cursor = {x:400, y:300, side:"L"};
+
+function fmt(s){ return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+
+function render(){
+  const L = LEVELS[level];
+  $("stageL").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.name}, original">${L.draw(0)}</svg><div class="cross" id="crossL"></div>`;
+  $("stageR").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.name}, altered">${L.draw(1)}</svg><div class="cross" id="crossR"></div>`;
+  $("sceneNameL").textContent = L.name;
+  $("sceneNameR").textContent = L.name;
+  document.querySelectorAll("#levelBtns button").forEach((b,i)=>b.classList.toggle("on", i===level));
+  updateHud();
+}
+function updateHud(){
+  const total = LEVELS[level].diffs.length;
+  $("stLevel").textContent = (level+1) + " / " + LEVELS.length;
+  $("stFound").textContent = found.size + " / " + total;
+  $("stRemain").textContent = total - found.size;
+  $("stTime").textContent = fmt(seconds);
+  $("stMiss").textContent = mistakes;
+  $("stScore").textContent = totalScore + score;
+  $("progress").style.width = (total ? found.size/total*100 : 0) + "%";
+  $("hintCount").textContent = "(" + hintsLeft + " left)";
+  $("btnHint").disabled = hintsLeft<=0 || finished;
+  $("btnNext").disabled = !finished || level>=LEVELS.length-1;
+}
+function say(text, cls=""){
+  const m = $("msg"); m.textContent = text; m.className = "msg " + cls;
+}
+function startTimer(){
+  stopTimer();
+  timer = setInterval(()=>{ if(!finished){ seconds++; $("stTime").textContent = fmt(seconds); } }, 1000);
+}
+function stopTimer(){ if(timer) clearInterval(timer); timer = null; }
+
+function startLevel(n, keepScore=false){
+  level = n; found = new Set(); mistakes = 0; hintsLeft = 3; score = 0;
+  seconds = 0; finished = false;
+  if(!keepScore) totalScore = 0;
+  cursor = {x:400, y:300, side:"L"};
+  $("overlay").classList.remove("show");
+  render(); startTimer();
+  say(`Scene ${level+1}: ${LEVELS[level].name} — find all ${LEVELS[level].diffs.length} differences.`);
+}
+
+function placeRing(side, x, y, r, cls="ring"){
+  const stage = side==="L" ? $("stageL") : $("stageR");
+  const el = document.createElement("div");
+  el.className = cls;
+  el.style.left = (x/W*100) + "%";
+  el.style.top = (y/H*100) + "%";
+  const size = r*2/W*100;
+  el.style.width = size + "%";
+  el.style.aspectRatio = "1";
+  stage.appendChild(el);
+  return el;
+}
+
+function guess(side, x, y){
+  if(finished) return;
+  const diffs = LEVELS[level].diffs;
+  let best = -1, bestDist = 1e9;
+  diffs.forEach((d,i)=>{
+    if(found.has(i)) return;
+    const dist = Math.hypot(x-d[0], y-d[1]);
+    if(dist <= d[2] && dist < bestDist){ best = i; bestDist = dist; }
+  });
+  if(best >= 0){
+    found.add(best);
+    const d = diffs[best];
+    placeRing("L", d[0], d[1], Math.min(d[2], 58));
+    placeRing("R", d[0], d[1], Math.min(d[2], 58));
+    score += 100;
+    const left = diffs.length - found.size;
+    say(`${PRAISE[Math.floor(Math.random()*PRAISE.length)]} ${d[3]}. ${left ? left + " to go." : ""}`, "good");
+    if(left === 0) complete();
+  } else {
+    mistakes++;
+    score = Math.max(0, score - 15);
+    const stage = side==="L" ? $("stageL") : $("stageR");
+    stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake");
+    const miss = document.createElement("div");
+    miss.className = "miss"; miss.textContent = "✕";
+    miss.style.left = (x/W*100) + "%"; miss.style.top = (y/H*100) + "%";
+    stage.appendChild(miss); setTimeout(()=>miss.remove(), 750);
+    say("Not there — keep looking. (−15)", "bad");
+  }
+  updateHud();
+}
+
+function complete(){
+  finished = true; stopTimer();
+  const timeBonus = Math.max(0, 300 - seconds*2);
+  score += timeBonus;
+  const stars = mistakes===0 && hintsLeft===3 ? 3 : (mistakes<=3 ? 2 : 1);
+  $("ovStars").textContent = "★".repeat(stars) + "☆".repeat(3-stars);
+  const last = level >= LEVELS.length-1;
+  $("ovEmoji").textContent = last ? "🏆" : "🏮";
+  $("ovTitle").textContent = last ? "You finished every scene!" : "Scene complete!";
+  $("ovText").innerHTML =
+    `Found all ${LEVELS[level].diffs.length} differences in <b>${fmt(seconds)}</b> with ` +
+    `<b>${mistakes}</b> mistake${mistakes===1?"":"s"}.<br>Scene score <b>${score}</b> ` +
+    `(including a ${timeBonus}-point speed bonus).` +
+    (last ? `<br>Total score: <b>${totalScore + score}</b>.` : "");
+  $("ovNext").textContent = last ? "↺ Back to scene 1" : "Next scene →";
+  updateHud();
+  setTimeout(()=>$("overlay").classList.add("show"), 650);
+}
+
+function hint(){
+  if(finished || hintsLeft<=0) return;
+  const remaining = LEVELS[level].diffs.map((d,i)=>i).filter(i=>!found.has(i));
+  if(!remaining.length) return;
+  hintsLeft--; score = Math.max(0, score - 30);
+  const d = LEVELS[level].diffs[remaining[Math.floor(Math.random()*remaining.length)]];
+  ["L","R"].forEach(s=>{
+    const el = placeRing(s, d[0], d[1], Math.min(d[2],58)+14, "hintring");
+    setTimeout(()=>el.remove(), 3100);
+  });
+  say("Hint: look inside the dashed circle. (−30)");
+  updateHud();
+}
+
+function nextScene(){
+  totalScore += score;
+  if(level >= LEVELS.length-1){ totalScore = 0; startLevel(0); }
+  else startLevel(level+1, true);
+}
+
+/* ---------- input: mouse ---------- */
+function stagePoint(stage, ev){
+  const r = stage.getBoundingClientRect();
+  return { x:(ev.clientX-r.left)/r.width*W, y:(ev.clientY-r.top)/r.height*H };
+}
+[["stageL","L"],["stageR","R"]].forEach(([id,side])=>{
+  $(id).addEventListener("click", ev=>{
+    const p = stagePoint($(id), ev);
+    cursor = {...p, side};
+    guess(side, p.x, p.y);
+  });
+});
+
+/* ---------- input: keyboard ---------- */
+function showCross(){
+  ["L","R"].forEach(s=>{
+    const c = $("cross"+s); if(!c) return;
+    if(s === cursor.side){
+      c.style.display = "block";
+      c.style.left = (cursor.x/W*100) + "%";
+      c.style.top = (cursor.y/H*100) + "%";
+    } else c.style.display = "none";
+  });
+}
+document.addEventListener("keydown", ev=>{
+  const k = ev.key;
+  if(k === "h" || k === "H"){ hint(); return; }
+  if(k === "r" || k === "R"){ startLevel(level, true); return; }
+  const step = ev.shiftKey ? 6 : 22;
+  let used = true;
+  if(k === "ArrowLeft") cursor.x = Math.max(0, cursor.x-step);
+  else if(k === "ArrowRight") cursor.x = Math.min(W, cursor.x+step);
+  else if(k === "ArrowUp") cursor.y = Math.max(0, cursor.y-step);
+  else if(k === "ArrowDown") cursor.y = Math.min(H, cursor.y+step);
+  else if(k === "Tab"){ cursor.side = cursor.side==="L" ? "R" : "L"; }
+  else if(k === "Enter" || k === " "){ guess(cursor.side, cursor.x, cursor.y); }
+  else used = false;
+  if(used){ ev.preventDefault(); showCross(); }
+});
+
+/* ---------- wiring ---------- */
+LEVELS.forEach((L,i)=>{
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${i+1}. ${L.name}`;
+  b.addEventListener("click", ()=>startLevel(i, true));
+  $("levelBtns").appendChild(b);
+  $("levelBtns").appendChild(document.createTextNode(" "));
+});
+$("btnHint").addEventListener("click", hint);
+$("btnRestart").addEventListener("click", ()=>startLevel(level, true));
+$("btnNext").addEventListener("click", nextScene);
+$("ovReplay").addEventListener("click", ()=>startLevel(level, true));
+$("ovNext").addEventListener("click", nextScene);
+
+/* Demo / screenshot mode: ?demo=1 pre-marks a few finds so the
+   board shows markers, several still unfound, and the counter. */
+const params = new URLSearchParams(location.search);
+startLevel(Math.min(LEVELS.length-1, Math.max(0, parseInt(params.get("level")||"0",10)||0)));
+if(params.get("demo")){
+  const n = Math.min(parseInt(params.get("demo"),10)||3, LEVELS[level].diffs.length-2);
+  for(let i=0;i<n;i++){
+    const d = LEVELS[level].diffs[i];
+    found.add(i);
+    placeRing("L", d[0], d[1], Math.min(d[2],58));
+    placeRing("R", d[0], d[1], Math.min(d[2],58));
+  }
+  score = n*100; seconds = 74; mistakes = 1;
+  say(`${PRAISE[0]} ${LEVELS[level].diffs[n-1][3]}. ${LEVELS[level].diffs.length-n} to go.`, "good");
+  updateHud();
+}
+</script>
+</body>
+</html>
